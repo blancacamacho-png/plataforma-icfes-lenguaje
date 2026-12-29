@@ -48,7 +48,7 @@
   function renderExams(exams) {
     $('studentName').textContent = `${currentStudent.nombre} ${currentStudent.apellido}`;
     $('studentMeta').textContent =
-      `Grado ${ORDINAL(currentStudent.grado)} · Código: ${currentStudent.codigo}`;
+      `Curso ${currentStudent.grado}${currentStudent.grupo || ''} · Código: ${currentStudent.codigo}`;
 
     const wrap = $('examsList');
     if (!exams.length) {
@@ -104,11 +104,46 @@
     }
   }
 
+  function toEmbedUrl(url) {
+    try {
+      const u = new URL(String(url).trim());
+      let id = '';
+      if (u.hostname.includes('youtube.com') || u.hostname.includes('youtu.be')) {
+        if (u.hostname.includes('youtu.be')) id = u.pathname.slice(1);
+        else id = u.searchParams.get('v') || '';
+        if (id) return 'https://www.youtube.com/embed/' + id;
+      }
+      if (u.pathname.includes('/embed/')) return String(url).trim();
+    } catch (e) { /* no es una URL válida */ }
+    return String(url).trim();
+  }
+
+  function renderMedia(q) {
+    const el = $('media');
+    el.innerHTML = '';
+    if (q.video) {
+      const src = toEmbedUrl(q.video);
+      el.innerHTML += `<div class="media-box"><iframe src="${esc(src)}" title="Video" allowfullscreen loading="lazy"></iframe></div>`;
+    }
+    if (q.documento && q.documento.data) {
+      const d = q.documento;
+      if (d.tipo && d.tipo.startsWith('image/')) {
+        el.innerHTML += `<div class="media-box"><img src="data:${esc(d.tipo)};base64,${d.data}" alt="${esc(d.nombre)}" /></div>`;
+      } else {
+        el.innerHTML += `<div class="media-box doc-link"><a href="data:${esc(d.tipo)};base64,${d.data}" download="${esc(d.nombre)}" target="_blank">📎 Abrir documento: ${esc(d.nombre)}</a></div>`;
+      }
+    }
+  }
+
   function renderQuestion() {
     const total = currentExam.preguntas.length;
     const q = currentExam.preguntas[currentIndex];
     $('examTitle').textContent = currentExam.titulo;
     $('examProgress').textContent = `Pregunta ${currentIndex + 1} de ${total}`;
+    $('examBarFill').style.width = Math.round(((currentIndex + 1) / total) * 100) + '%';
+
+    // Video / documento adjunto
+    renderMedia(q);
 
     // Pasaje / estímulo
     $('passage').classList.toggle('hidden', !q.texto);

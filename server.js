@@ -61,7 +61,7 @@ function readBody(req) {
     let data = '';
     req.on('data', (chunk) => {
       data += chunk;
-      if (data.length > 5_000_000) {
+      if (data.length > 20_000_000) {
         // Protección ante cuerpos excesivamente grandes.
         req.destroy();
         resolve(null);
@@ -97,11 +97,21 @@ function studentByCode(code) {
   return db.students.find((s) => s.codigo === c && s.activo) || null;
 }
 
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 function sanitizeExam(exam) {
   return {
     id: exam.id,
     titulo: exam.titulo,
     grado: exam.grado,
+    grupo: exam.grupo || '',
     periodo: exam.periodo,
     competencia: exam.competencia,
     timePerQuestionSeconds: exam.timePerQuestionSeconds,
@@ -114,6 +124,8 @@ function sanitizeExam(exam) {
       texto: p.texto,
       enunciado: p.enunciado,
       opciones: p.opciones,
+      video: p.video || '',
+      documento: p.documento || null,
     })),
   };
 }
@@ -208,7 +220,7 @@ addRoute('POST', '/api/student/login', async (_req, res, _p, body) => {
   const student = studentByCode(body && body.codigo);
   if (!student) return sendJSON(res, 404, { error: 'Código no válido. Verifica e intenta de nuevo.' });
   const exams = db.exams
-    .filter((e) => e.grado === student.grado && e.estado === 'publicada')
+    .filter((e) => e.grado === student.grado && e.estado === 'publicada' && (!e.grupo || e.grupo === (student.grupo || '')))
     .map((e) => ({
       id: e.id,
       titulo: e.titulo,
@@ -224,7 +236,7 @@ addRoute('POST', '/api/student/login', async (_req, res, _p, body) => {
     return { ...e, intentosRealizados: hechos };
   });
   sendJSON(res, 200, {
-    student: { id: student.id, nombre: student.nombre, apellido: student.apellido, grado: student.grado, codigo: student.codigo },
+    student: { id: student.id, nombre: student.nombre, apellido: student.apellido, grado: student.grado, grupo: student.grupo || '', codigo: student.codigo },
     exams: withAttempts,
   });
 });
@@ -236,13 +248,16 @@ addRoute('GET', '/api/student/exam/:examId', async (req, res, params) => {
   const exam = db.exams.find((e) => e.id === params.examId);
   if (!exam) return sendJSON(res, 404, { error: 'Prueba no encontrada.' });
   if (exam.grado !== student.grado) return sendJSON(res, 403, { error: 'Esta prueba no corresponde a tu grado.' });
+  if (exam.grupo && exam.grupo !== (student.grupo || '')) return sendJSON(res, 403, { error: 'Esta prueba no corresponde a tu grupo.' });
   if (exam.estado !== 'publicada') return sendJSON(res, 403, { error: 'Esta prueba no está disponible.' });
   const hechos = db.attempts.filter((a) => a.examId === exam.id && a.studentId === student.id).length;
   if (hechos >= exam.intentosPermitidos) {
     return sendJSON(res, 403, { error: 'Ya agotaste los intentos permitidos para esta prueba.' });
   }
   broadcast('start', { examId: exam.id, studentId: student.id, nombre: `${student.nombre} ${student.apellido}`, grado: student.grado, titulo: exam.titulo });
-  sendJSON(res, 200, { exam: sanitizeExam(exam) });
+  // Preguntas en orden aleatorio para cada estudiante.
+  const shuffled = { ...exam, preguntas: shuffleArray(exam.preguntas) };
+  sendJSON(res, 200, { exam: sanitizeExam(shuffled) });
 });
 
 addRoute('POST', '/api/student/exam/:examId/submit', async (req, res, params, body) => {
@@ -251,6 +266,9 @@ addRoute('POST', '/api/student/exam/:examId/submit', async (req, res, params, bo
   if (!student) return sendJSON(res, 404, { error: 'Código no válido.' });
   const exam = db.exams.find((e) => e.id === params.examId);
   if (!exam) return sendJSON(res, 404, { error: 'Prueba no encontrada.' });
+  if (exam.grado !== student.grado || (exam.grupo && exam.grupo !== (student.grupo || ''))) {
+    return sendJSON(res, 403, { error: 'Esta prueba no corresponde a tu grado o grupo.' });
+  }
   if (exam.estado !== 'publicada') return sendJSON(res, 403, { error: 'Esta prueba no acepta respuestas en este momento.' });
   const hechos = db.attempts.filter((a) => a.examId === exam.id && a.studentId === student.id).length;
   if (hechos >= exam.intentosPermitidos) {
@@ -285,6 +303,7 @@ addRoute('POST', '/api/student/exam/:examId/submit', async (req, res, params, bo
     nombre: student.nombre,
     apellido: student.apellido,
     grado: student.grado,
+    grupo: student.grupo || '',
     startedAt: body.startedAt || new Date().toISOString(),
     submittedAt: new Date().toISOString(),
     tiempoTotalSegundos: Number(body.tiempoTotalSegundos) || 0,
@@ -345,7 +364,7 @@ addRoute('GET', '/api/students', async (req, res) => {
   const grado = Number(url.searchParams.get('grado'));
   let list = db.students.slice();
   if (Number.isInteger(grado) && grado > 0) list = list.filter((s) => s.grado === grado);
-  list.sort((a, b) => a.grado - b.grado || a.apellido.localeCompare(b.apellido, 'es'));
+  list.sort((a, b) => a.grado - b.grado || (a.grupo || '').localeCompare(b.grupo || '', 'es', { numeric: true }) || a.apellido.localeCompare(b.apellido, 'es'));
   sendJSON(res, 200, { students: list, total: list.length });
 });
 
@@ -363,6 +382,7 @@ addRoute('POST', '/api/students', async (req, res, _p, body) => {
     nombre,
     apellido,
     grado,
+    grupo: String((body && body.grupo) || '').trim().slice(0, 10),
     codigo: generateStudentCode(),
     activo: true,
     creadoEl: new Date().toISOString(),
@@ -386,7 +406,8 @@ addRoute('POST', '/api/students/import', async (req, res, _p, body) => {
       errores.push({ fila: i + 1, nombre, apellido, grado, motivo: 'Datos incompletos o grado fuera de rango (6-11).' });
       continue;
     }
-    const student = { id: generateId(), nombre, apellido, grado, codigo: generateStudentCode(), activo: true, creadoEl: new Date().toISOString() };
+    const grupo = String(r.grupo || '').trim().slice(0, 10);
+    const student = { id: generateId(), nombre, apellido, grado, grupo, codigo: generateStudentCode(), activo: true, creadoEl: new Date().toISOString() };
     db.students.push(student);
     creados.push(student);
   }
@@ -405,6 +426,7 @@ addRoute('PATCH', '/api/students/:id', async (req, res, params, body) => {
     if (!Number.isInteger(g) || g < 6 || g > 11) return sendJSON(res, 400, { error: 'El grado debe estar entre 6 y 11.' });
     student.grado = g;
   }
+  if (body.grupo !== undefined) student.grupo = String(body.grupo).trim().slice(0, 10);
   if (typeof body.activo === 'boolean') student.activo = body.activo;
   if (!student.nombre || !student.apellido) return sendJSON(res, 400, { error: 'El nombre y el apellido no pueden quedar vacíos.' });
   save();
@@ -465,6 +487,7 @@ addRoute('GET', '/api/exams', async (req, res) => {
       id: e.id,
       titulo: e.titulo,
       grado: e.grado,
+      grupo: e.grupo || '',
       periodo: e.periodo,
       competencia: e.competencia,
       estado: e.estado,
@@ -494,6 +517,7 @@ addRoute('POST', '/api/exams', async (req, res, _p, body) => {
     id: generateId(),
     titulo: String(body.titulo).trim(),
     grado: Number(body.grado),
+    grupo: String((body.grupo || '')).trim().slice(0, 10),
     periodo: String(body.periodo).trim(),
     competencia: String(body.competencia || '').trim(),
     timePerQuestionSeconds: timePerQuestion,
@@ -510,6 +534,10 @@ addRoute('POST', '/api/exams', async (req, res, _p, body) => {
       explicacion: String(q.explicacion || '').trim(),
       competencia: q.competencia || 'literal',
       eje: q.eje || 'comprension',
+      video: String(q.video || '').trim(),
+      documento: q.documento && q.documento.data
+        ? { nombre: String(q.documento.nombre || 'documento').slice(0, 120), tipo: String(q.documento.tipo || '').slice(0, 60), data: String(q.documento.data) }
+        : null,
     })),
   };
   db.exams.push(exam);
@@ -525,6 +553,7 @@ addRoute('PUT', '/api/exams/:id', async (req, res, params, body) => {
   if (errores.length) return sendJSON(res, 400, { error: errores.join(' ') });
   exam.titulo = String(body.titulo).trim();
   exam.grado = Number(body.grado);
+  exam.grupo = String((body.grupo || '')).trim().slice(0, 10);
   exam.periodo = String(body.periodo).trim();
   exam.competencia = String(body.competencia || '').trim();
   exam.timePerQuestionSeconds = Number(body.timePerQuestionSeconds) > 0 ? Math.round(Number(body.timePerQuestionSeconds)) : exam.timePerQuestionSeconds;
@@ -540,6 +569,10 @@ addRoute('PUT', '/api/exams/:id', async (req, res, params, body) => {
     explicacion: String(q.explicacion || '').trim(),
     competencia: q.competencia || 'literal',
     eje: q.eje || 'comprension',
+    video: String(q.video || '').trim(),
+    documento: q.documento && q.documento.data
+      ? { nombre: String(q.documento.nombre || 'documento').slice(0, 120), tipo: String(q.documento.tipo || '').slice(0, 60), data: String(q.documento.data) }
+      : null,
   }));
   save();
   sendJSON(res, 200, { exam });
@@ -603,6 +636,19 @@ addRoute('GET', '/api/stats', async (req, res) => {
     return { periodo: p, examenes: examenes.length, intentos: intentos.length, promedio };
   });
 
+  const cursoMap = new Map();
+  for (const a of db.attempts) {
+    const grupo = a.grupo || '';
+    const key = `${a.grado}${grupo}`;
+    if (!cursoMap.has(key)) cursoMap.set(key, { curso: key, grado: a.grado, grupo, intentos: 0, suma: 0 });
+    const c = cursoMap.get(key);
+    c.intentos += 1;
+    c.suma += a.percentage;
+  }
+  const porCurso = [...cursoMap.values()]
+    .map((c) => ({ ...c, promedio: c.intentos ? Math.round(c.suma / c.intentos) : null }))
+    .sort((a, b) => a.curso.localeCompare(b.curso, undefined, { numeric: true }));
+
   const todos = db.attempts;
   const general = {
     totalEstudiantes: db.students.filter((s) => s.activo).length,
@@ -610,7 +656,7 @@ addRoute('GET', '/api/stats', async (req, res) => {
     promedio: todos.length ? Math.round(todos.reduce((acc, a) => acc + a.percentage, 0) / todos.length) : null,
   };
 
-  sendJSON(res, 200, { general, porGrado, porPeriodo: periodos });
+  sendJSON(res, 200, { general, porGrado, porCurso, porPeriodo: periodos });
 });
 
 // --- Configuración ---
@@ -735,6 +781,11 @@ server.listen(PORT, () => {
   // Configuración inicial automática del contenido de ejemplo.
   if (!db.settings.passwordHash && db.exams.length === 0) {
     seedExampleContent(store);
+  }
+  // Si se define TEACHER_PASSWORD, se usa como contraseña de la docente (útil en hosting).
+  if (process.env.TEACHER_PASSWORD && isSetupComplete() && !verifyPassword(process.env.TEACHER_PASSWORD, db.settings.passwordHash)) {
+    db.settings.passwordHash = hashPassword(process.env.TEACHER_PASSWORD);
+    save();
   }
   console.log('');
   console.log('  ██████╗  ██╗   ██╗███████╗██████╗  ██████╗ ██████╗  █████╗ ███████╗');

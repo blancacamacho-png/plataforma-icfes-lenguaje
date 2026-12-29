@@ -7,13 +7,14 @@ Lenguaje (MEN)** y a las **competencias de Lectura Crítica del ICFES Saber 11**
 ## Qué incluye
 
 - 👩‍🏫 **Panel docente** con acceso por contraseña.
-- 👥 **Gestión de estudiantes**: agregar, editar, eliminar, cargar varios a la vez (CSV/Excel) y
-  **generar un código de acceso único** para cada estudiante.
-- 📝 **Creación de pruebas** por grado y por período, con preguntas de opción múltiple, texto/estímulo,
-  respuesta correcta y explicación.
+- 👥 **Gestión de estudiantes por curso** (ej. 601, 602, 701, 801): agregar, editar, eliminar, cargar
+  varios a la vez (CSV/Excel) y **generar un código de acceso único** para cada estudiante.
+- 📝 **Creación de pruebas** por grado, grupo y período, con preguntas de opción múltiple,
+  **texto/estímulo, video (YouTube) y documento de lectura (PDF o imagen)**, respuesta correcta y explicación.
+- 🔀 **Preguntas en orden aleatorio** para cada estudiante (dificulta la copia).
 - ⏱️ **Tiempo límite por pregunta** (configurable, con cuenta regresiva).
-- 📊 **Resultados en tiempo real**: promedio general, por grado y por período; lista de entregas que se
-  actualiza automáticamente cuando un estudiante termina.
+- 📊 **Resultados en tiempo real**: promedio general, por grado, por curso y por período; lista de entregas
+  que se actualiza automáticamente cuando un estudiante termina.
 - ⚙️ **Períodos configurables**: 3 trimestres o 4 períodos (o como tu colegio los maneje).
 - 🎓 **Acceso de estudiantes** solo con su código personal.
 
@@ -57,16 +58,17 @@ Después de crearla, inicia sesión con esa contraseña.
 ## Cómo usarla
 
 ### 1. Crear estudiantes
-Ve a **👥 Estudiantes** → **+ Agregar** y escribe nombre, apellido y grado. La plataforma genera un
-código automáticamente y te lo muestra para que se lo entregues.
+Ve a **👥 Estudiantes** → **+ Agregar** y escribe nombre, apellido, grado y **grupo** (ej. `01`).
+La plataforma genera un código automáticamente y te lo muestra para que se lo entregues. El grupo se
+combina con el grado para formar el **curso** (grado 6 + grupo 01 = **601**).
 
 Para cargar un grupo completo, usa **Cargar varios (CSV)** y pega una lista con una fila por estudiante
-en el formato `Nombres, Apellidos, Grado` (también puedes copiar directamente desde Excel):
+en el formato `Nombres, Apellidos, Grado, Grupo` (el grupo es opcional). También puedes copiar desde Excel:
 
 ```
-Valentina, Gómez, 6
-Santiago, Rodríguez, 8
-Mariana, López, 11
+Valentina, Gómez, 6, 01
+Andrés, Pérez, 6, 02
+Santiago, Rodríguez, 8, 01
 ```
 
 Cada estudiante tiene un **código único** (ej: `K7M2QX`). Puedes copiarlo 📋, regenerarlo 🔁 o eliminar
@@ -74,12 +76,15 @@ al estudiante 🗑️ desde la lista.
 
 ### 2. Crear una prueba
 Ve a **📝 Pruebas** → **+ Nueva prueba**:
-- Título, grado, período, tiempo por pregunta e intentos permitidos.
+- Título, grado, **grupo** (opcional; vacío = todos los grupos del grado), período, tiempo por pregunta
+  e intentos permitidos.
 - Estado: *Borrador* (no visible), *Publicada* (visible para los estudiantes) o *Cerrada*.
-- Agrega las preguntas: texto/estímulo (opcional), enunciado, 4 opciones (marca la correcta),
-  explicación, competencia (literal/inferencial/crítico) y eje del Estándar.
+- Agrega las preguntas: texto/estímulo (opcional), **video de YouTube** (opcional), **documento de
+  lectura PDF o imagen** (opcional, máx. 5 MB), enunciado, 4 opciones (marca la correcta), explicación,
+  competencia (literal/inferencial/crítico) y eje del Estándar.
 
-Puedes **Publicar** o **Cerrar** una prueba en cualquier momento.
+Las preguntas se muestran a cada estudiante en **orden aleatorio**. Puedes **Publicar** o **Cerrar**
+una prueba en cualquier momento.
 
 ### 3. Los estudiantes presentan
 El estudiante entra a la página, elige **Soy estudiante**, escribe su código y ve las pruebas
@@ -109,6 +114,14 @@ entren desde sus casas o celulares necesitas **publicar** la app en internet. Op
 
 > ⚠️ **Importante:** la aplicación guarda todo en un único archivo: **`data/store.json`**. Haz copias
 > de seguridad de ese archivo con frecuencia (contiene estudiantes, códigos, pruebas y resultados).
+
+## Variables de entorno útiles (para hosting)
+
+Puedes configurar estas variables en Render/Railway (Settings → Environment):
+
+- **`DATA_DIR`**: ruta donde se guardan los datos (para usar un disco persistente). Ej: `/var/data`.
+- **`TEACHER_PASSWORD`**: si la defines, la contraseña de la docente se ajusta a ese valor al arrancar.
+  Útil para restablecer la contraseña si la olvidas. Ej: `Blanca@35`.
 
 ## Estructura del proyecto
 

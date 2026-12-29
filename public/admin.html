@@ -99,6 +99,10 @@ Periodo 4</textarea>
           <div class="table-wrap" id="gradeTable"></div>
         </div>
         <div class="card mt-16">
+          <h3 class="card-title">Resultados por curso</h3>
+          <div class="table-wrap" id="cursoTable"></div>
+        </div>
+        <div class="card mt-16">
           <h3 class="card-title">Resultados por período</h3>
           <div class="table-wrap" id="periodTable"></div>
         </div>
@@ -229,6 +233,11 @@ Periodo 4</textarea>
             <option value="9">9°</option><option value="10">10°</option><option value="11">11°</option>
           </select>
         </div>
+        <div class="field">
+          <label>Grupo</label>
+          <input id="stGrupo" class="input" placeholder="01, 02, A…" />
+          <div class="hint">Ej: 01 → queda como 601</div>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="btnStudentCancel" class="btn btn-outline">Cancelar</button>
@@ -244,10 +253,10 @@ Periodo 4</textarea>
       <div id="importAlert"></div>
       <p class="text-sm text-muted">
         Pega una lista con <strong>una fila por estudiante</strong>, separando cada dato con coma o tabulación.
-        Formato: <code>Nombres, Apellidos, Grado</code>. También puedes copiar directamente desde Excel.
+        Formato: <code>Nombres, Apellidos, Grado, Grupo</code> (el grupo es opcional). También puedes copiar desde Excel.
       </p>
       <div class="field">
-        <textarea id="importData" class="input" rows="10" placeholder="Valentina, Gómez, 6&#10;Santiago, Rodríguez, 8&#10;Mariana, López, 11"></textarea>
+        <textarea id="importData" class="input" rows="10" placeholder="Valentina, Gómez, 6, 01&#10;Andrés, Pérez, 6, 02&#10;Santiago, Rodríguez, 8, 01"></textarea>
       </div>
       <div id="importResult"></div>
       <div class="modal-actions">
@@ -273,6 +282,11 @@ Periodo 4</textarea>
             <option value="6">6°</option><option value="7">7°</option><option value="8">8°</option>
             <option value="9">9°</option><option value="10">10°</option><option value="11">11°</option>
           </select>
+        </div>
+        <div class="field">
+          <label>Grupo (opcional)</label>
+          <input id="exGrupo" class="input" placeholder="01, 02…" />
+          <div class="hint">Vacío = todos los grupos del grado</div>
         </div>
         <div class="field">
           <label>Período</label>

@@ -189,6 +189,22 @@
           </tr>`).join('')}</tbody>
       </table>`;
 
+    // Por curso
+    $('cursoTable').innerHTML = stats.porCurso.length
+      ? `<table>
+          <thead><tr><th>Curso</th><th>Entregas</th><th>Promedio</th></tr></thead>
+          <tbody>${stats.porCurso.map((r) => `
+            <tr>
+              <td class="font-bold">${esc(r.curso)}</td>
+              <td>${r.intentos}</td>
+              <td style="min-width:160px;">
+                ${r.promedio == null ? '<span class="text-muted">Sin datos</span>'
+                  : `<div class="row"><div class="progress" style="flex:1;"><span style="width:${r.promedio}%;"></span></div><span class="font-bold">${r.promedio}%</span></div>`}
+              </td>
+            </tr>`).join('')}</tbody>
+        </table>`
+      : '<p class="text-muted">Aún no hay entregas por curso.</p>';
+
     // Por período
     $('periodTable').innerHTML = `
       <table>
@@ -237,11 +253,11 @@
     }
     wrap.innerHTML = `
       <table>
-        <thead><tr><th>Estudiante</th><th>Grado</th><th>Código de acceso</th><th class="text-center">Acciones</th></tr></thead>
+        <thead><tr><th>Estudiante</th><th>Curso</th><th>Código de acceso</th><th class="text-center">Acciones</th></tr></thead>
         <tbody>${editingStudents.map((s) => `
           <tr>
             <td class="font-bold">${esc(s.nombre)} ${esc(s.apellido)}</td>
-            <td>${ORDINAL(s.grado)}</td>
+            <td class="font-bold">${esc(s.grado)}${esc(s.grupo || '')}</td>
             <td><span class="code-box" style="font-size:16px; padding:5px 12px;">${esc(s.codigo)}</span></td>
             <td class="text-center" style="white-space:nowrap;">
               <button class="btn btn-ghost btn-sm" data-copy="${esc(s.codigo)}" title="Copiar código">📋</button>
@@ -275,6 +291,7 @@
     $('stNombre').value = s ? s.nombre : '';
     $('stApellido').value = s ? s.apellido : '';
     $('stGrado').value = s ? s.grado : 6;
+    $('stGrupo').value = s ? (s.grupo || '') : '';
     setAlert($('studentModalAlert'), '', '');
     $('studentModal').classList.remove('hidden');
   }
@@ -283,14 +300,15 @@
     const nombre = $('stNombre').value.trim();
     const apellido = $('stApellido').value.trim();
     const grado = Number($('stGrado').value);
+    const grupo = $('stGrupo').value.trim();
     if (!nombre || !apellido) return setAlert($('studentModalAlert'), 'Completa nombre y apellido.', 'error');
     try {
       let student;
       if (editingStudentId) {
-        const d = await API.patch('/api/students/' + editingStudentId, { nombre, apellido, grado });
+        const d = await API.patch('/api/students/' + editingStudentId, { nombre, apellido, grado, grupo });
         student = d.student;
       } else {
-        const d = await API.post('/api/students', { nombre, apellido, grado });
+        const d = await API.post('/api/students', { nombre, apellido, grado, grupo });
         student = d.student;
       }
       $('studentModal').classList.add('hidden');
@@ -326,10 +344,18 @@
     for (const line of rows) {
       const parts = line.split(/[,\t;]+/).map((p) => p.trim()).filter(Boolean);
       if (parts.length < 3) continue;
-      const nombre = parts.slice(0, -2).join(' ');
-      const apellido = parts[parts.length - 2];
-      const grado = Number(parts[parts.length - 1]);
-      if (nombre && apellido && Number.isInteger(grado)) out.push({ nombre, apellido, grado });
+      let nombre, apellido, grado, grupo = '';
+      if (parts.length >= 4 && Number.isInteger(Number(parts[parts.length - 2]))) {
+        grupo = parts[parts.length - 1];
+        grado = Number(parts[parts.length - 2]);
+        apellido = parts[parts.length - 3];
+        nombre = parts.slice(0, parts.length - 3).join(' ');
+      } else {
+        grado = Number(parts[parts.length - 1]);
+        apellido = parts[parts.length - 2];
+        nombre = parts.slice(0, parts.length - 2).join(' ');
+      }
+      if (nombre && apellido && Number.isInteger(grado)) out.push({ nombre, apellido, grado, grupo });
     }
     return out;
   }
@@ -378,7 +404,7 @@
               ${estadoBadge(e.estado)}
             </div>
             <div class="text-sm text-muted mt-8">
-              Grado ${ORDINAL(e.grado)} · ${esc(e.periodo)} · ${e.totalPreguntas} preguntas ·
+              ${e.grupo ? 'Curso ' + esc(e.grado) + esc(e.grupo) : 'Grado ' + ORDINAL(e.grado)} · ${esc(e.periodo)} · ${e.totalPreguntas} preguntas ·
               ${e.timePerQuestionSeconds}s/pregunta · Intentos: ${e.intentosPermitidos}
             </div>
           </div>
@@ -422,6 +448,7 @@
     $('exTitulo').value = e ? e.titulo : '';
     $('exGrado').value = e ? e.grado : 6;
     $('exPeriodo').value = e ? e.periodo : (currentSettings ? currentSettings.periods[0] : '');
+    $('exGrupo').value = e ? (e.grupo || '') : '';
     $('exTime').value = e ? e.timePerQuestionSeconds : (currentSettings ? currentSettings.timePerQuestionSeconds : 90);
     $('exAttempts').value = e ? e.intentosPermitidos : (currentSettings ? currentSettings.defaultAttemptsAllowed : 1);
     $('exEstado').value = e ? e.estado : 'borrador';
@@ -459,6 +486,18 @@
           <label>Texto / estímulo (opcional: cuento, noticia, gráfica…)</label>
           <textarea class="input" data-idx="${idx}" data-field="texto" rows="4">${esc(q.texto || '')}</textarea>
         </div>
+        <div class="input-row">
+          <div class="field" style="flex:2;">
+            <label>🎬 Video (YouTube, opcional)</label>
+            <input class="input" data-idx="${idx}" data-field="video" value="${esc(q.video || '')}" placeholder="https://www.youtube.com/watch?v=…" />
+          </div>
+          <div class="field">
+            <label>📎 Documento (PDF o imagen, opcional)</label>
+            <input type="file" class="input" data-idx="${idx}" data-doc accept=".pdf,image/*" />
+            <div class="hint">Máx. 5 MB</div>
+          </div>
+        </div>
+        <div id="docPreview-${idx}" class="${q.documento ? '' : 'hidden'}" style="margin:6px 0 12px;"></div>
         <div class="field">
           <label>Enunciado (pregunta)</label>
           <textarea class="input" data-idx="${idx}" data-field="enunciado" rows="2">${esc(q.enunciado || '')}</textarea>
@@ -505,11 +544,43 @@
     wrap.querySelectorAll('[data-field="explicacion"]').forEach((inp) => inp.addEventListener('input', (ev) => { editingQuestions[+inp.dataset.idx].explicacion = ev.target.value; }));
     wrap.querySelectorAll('[data-field="competencia"]').forEach((sel) => sel.addEventListener('change', (ev) => { editingQuestions[+sel.dataset.idx].competencia = ev.target.value; }));
     wrap.querySelectorAll('[data-field="eje"]').forEach((sel) => sel.addEventListener('change', (ev) => { editingQuestions[+sel.dataset.idx].eje = ev.target.value; }));
+    wrap.querySelectorAll('[data-field="video"]').forEach((inp) => inp.addEventListener('input', (ev) => { editingQuestions[+inp.dataset.idx].video = ev.target.value; }));
+    wrap.querySelectorAll('[data-doc]').forEach((inp) => inp.addEventListener('change', (ev) => {
+      const idx = +inp.dataset.idx;
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { alert('El documento supera los 5 MB. Usa un archivo más pequeño.'); inp.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        editingQuestions[idx].documento = { nombre: file.name, tipo: file.type, data: String(reader.result).split(',')[1] };
+        renderDocPreview(idx);
+      };
+      reader.readAsDataURL(file);
+    }));
+    editingQuestions.forEach((q, idx) => renderDocPreview(idx));
     wrap.querySelectorAll('[data-correct]').forEach((r) => r.addEventListener('change', (ev) => { editingQuestions[+r.dataset.idx].respuestaCorrecta = +r.dataset.correct; }));
     wrap.querySelectorAll('[data-delq]').forEach((b) => b.addEventListener('click', () => {
       editingQuestions.splice(+b.getAttribute('data-delq'), 1);
       renderQuestions();
     }));
+  }
+
+  function renderDocPreview(idx) {
+    const el = document.getElementById('docPreview-' + idx);
+    if (!el) return;
+    const q = editingQuestions[idx];
+    if (!q.documento || !q.documento.data) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.classList.remove('hidden');
+    const d = q.documento;
+    let inner = d.tipo && d.tipo.startsWith('image/')
+      ? `<img class="doc-thumb" src="data:${esc(d.tipo)};base64,${d.data}" alt="${esc(d.nombre)}" />`
+      : `<span class="badge badge-blue">📎 ${esc(d.nombre)}</span>`;
+    inner += ` <button class="btn btn-ghost btn-sm" data-rmdoc="${idx}">🗑️ Quitar</button>`;
+    el.innerHTML = inner;
+    el.querySelector('[data-rmdoc]').addEventListener('click', () => {
+      editingQuestions[idx].documento = null;
+      renderDocPreview(idx);
+    });
   }
 
   function addQuestion() {
@@ -521,6 +592,8 @@
       explicacion: '',
       competencia: 'literal',
       eje: 'comprension',
+      video: '',
+      documento: null,
     });
     renderQuestions();
   }
@@ -529,6 +602,7 @@
     const body = {
       titulo: $('exTitulo').value.trim(),
       grado: Number($('exGrado').value),
+      grupo: $('exGrupo').value.trim(),
       periodo: $('exPeriodo').value,
       timePerQuestionSeconds: Number($('exTime').value),
       intentosPermitidos: Number($('exAttempts').value),
@@ -544,6 +618,8 @@
         explicacion: q.explicacion,
         competencia: q.competencia,
         eje: q.eje,
+        video: q.video || '',
+        documento: q.documento || null,
       })),
     };
     try {
