@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Docente — Prueba de Lenguaje</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span> Panel Docente</div>
+    <div class="spacer"></div>
+    <span id="schoolLabel" class="text-sm text-muted"></span>
+    <button id="btnLogout" class="btn btn-outline btn-sm hidden">Salir</button>
+  </div>
+
+  <!-- ============ Autenticación / Configuración inicial ============ -->
+  <section id="view-auth" class="exam-shell" style="max-width:520px; margin-top:32px;">
+    <!-- Configuración inicial -->
+    <div id="setupCard" class="card hidden">
+      <h1 style="margin:0 0 4px;">Bienvenida, profesora 👋</h1>
+      <p class="card-subtitle">Configura tu plataforma en un solo paso. Esto solo se pide la primera vez.</p>
+      <div id="setupAlert"></div>
+      <div class="field">
+        <label>Nombre de la institución</label>
+        <input id="suSchool" class="input" placeholder="Ej: I.E. Distrital La Esperanza" />
+      </div>
+      <div class="field">
+        <label>Tu nombre</label>
+        <input id="suTeacher" class="input" placeholder="Ej: María Fernanda Rojas" />
+      </div>
+      <div class="input-row">
+        <div class="field">
+          <label>Contraseña (mín. 6 caracteres)</label>
+          <input id="suPass" class="input" type="password" />
+        </div>
+        <div class="field">
+          <label>Confirmar contraseña</label>
+          <input id="suPass2" class="input" type="password" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Períodos académicos (uno por línea)</label>
+        <textarea id="suPeriods" class="input" rows="4">Periodo 1
+Periodo 2
+Periodo 3
+Periodo 4</textarea>
+        <div class="hint">Puedes usar 3 trimestres o 4 períodos. Escribe el nombre de cada uno en una línea.</div>
+      </div>
+      <div class="field">
+        <label>Tiempo por defecto por pregunta (segundos)</label>
+        <input id="suTime" class="input" type="number" min="10" max="600" value="90" />
+      </div>
+      <button id="btnSetup" class="btn btn-primary btn-lg btn-block">Crear mi plataforma</button>
+    </div>
+
+    <!-- Inicio de sesión -->
+    <div id="loginCard" class="card hidden">
+      <h1 style="margin:0 0 4px;">Iniciar sesión</h1>
+      <p class="card-subtitle">Acceso exclusivo para la docente.</p>
+      <div id="loginAlert"></div>
+      <div class="field">
+        <label>Contraseña</label>
+        <input id="loginPass" class="input" type="password" />
+      </div>
+      <button id="btnLogin" class="btn btn-primary btn-lg btn-block">Entrar al panel</button>
+      <p class="text-center text-sm text-muted mt-16"><a href="/">← Volver al inicio</a></p>
+    </div>
+  </section>
+
+  <!-- ============ Aplicación ============ -->
+  <div id="view-app" class="layout hidden">
+    <nav class="sidebar">
+      <button class="nav-btn active" data-view="dashboard">📊 Resultados</button>
+      <button class="nav-btn" data-view="estudiantes">👥 Estudiantes</button>
+      <button class="nav-btn" data-view="pruebas">📝 Pruebas</button>
+      <button class="nav-btn" data-view="config">⚙️ Configuración</button>
+    </nav>
+
+    <main class="content">
+      <!-- Resultados -->
+      <section id="panel-dashboard">
+        <div class="row" style="justify-content:space-between; margin-bottom:16px;">
+          <h1 style="margin:0; font-size:24px;">Resultados</h1>
+          <div class="row">
+            <select id="resExamFilter" class="input" style="width:auto; min-width:220px;">
+              <option value="">Todas las pruebas</option>
+            </select>
+            <button id="btnRefresh" class="btn btn-outline btn-sm">Actualizar</button>
+          </div>
+        </div>
+        <div id="liveIndicator" class="text-sm text-muted mb-16" style="display:flex; align-items:center; gap:6px;">
+          <span id="liveDot" style="width:9px;height:9px;border-radius:50%;background:#94a3b8;display:inline-block;"></span>
+          <span id="liveText">Conectando tiempo real…</span>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="card mt-16">
+          <h3 class="card-title">Resultados por grado</h3>
+          <div class="table-wrap" id="gradeTable"></div>
+        </div>
+        <div class="card mt-16">
+          <h3 class="card-title">Resultados por período</h3>
+          <div class="table-wrap" id="periodTable"></div>
+        </div>
+        <div class="card mt-16">
+          <h3 class="card-title">Últimas entregas en tiempo real</h3>
+          <div class="table-wrap" id="recentTable"></div>
+        </div>
+      </section>
+
+      <!-- Estudiantes -->
+      <section id="panel-estudiantes" class="hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:16px;">
+          <h1 style="margin:0; font-size:24px;">Estudiantes</h1>
+          <div class="row">
+            <select id="stuGradoFilter" class="input" style="width:auto;">
+              <option value="">Todos los grados</option>
+              <option value="6">6°</option><option value="7">7°</option><option value="8">8°</option>
+              <option value="9">9°</option><option value="10">10°</option><option value="11">11°</option>
+            </select>
+            <button id="btnImport" class="btn btn-outline btn-sm">Cargar varios (CSV)</button>
+            <button id="btnAddStudent" class="btn btn-primary btn-sm">+ Agregar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap" id="studentsTable"></div>
+        </div>
+      </section>
+
+      <!-- Pruebas -->
+      <section id="panel-pruebas" class="hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:16px;">
+          <h1 style="margin:0; font-size:24px;">Pruebas</h1>
+          <div class="row">
+            <select id="exGradoFilter" class="input" style="width:auto;">
+              <option value="">Todos los grados</option>
+              <option value="6">6°</option><option value="7">7°</option><option value="8">8°</option>
+              <option value="9">9°</option><option value="10">10°</option><option value="11">11°</option>
+            </select>
+            <button id="btnNewExam" class="btn btn-primary btn-sm">+ Nueva prueba</button>
+          </div>
+        </div>
+        <div id="examsList"></div>
+      </section>
+
+      <!-- Configuración -->
+      <section id="panel-config" class="hidden">
+        <h1 style="margin:0 0 16px; font-size:24px;">Configuración</h1>
+        <div id="configAlert"></div>
+        <div class="card">
+          <h3 class="card-title">Datos generales</h3>
+          <div class="input-row">
+            <div class="field">
+              <label>Nombre de la institución</label>
+              <input id="cfgSchool" class="input" />
+            </div>
+            <div class="field">
+              <label>Nombre de la docente</label>
+              <input id="cfgTeacher" class="input" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Períodos académicos (uno por línea)</label>
+            <textarea id="cfgPeriods" class="input" rows="4"></textarea>
+          </div>
+          <div class="input-row">
+            <div class="field">
+              <label>Tiempo por pregunta por defecto (segundos)</label>
+              <input id="cfgTime" class="input" type="number" min="10" max="600" />
+            </div>
+            <div class="field">
+              <label>Intentos permitidos por defecto</label>
+              <input id="cfgAttempts" class="input" type="number" min="1" max="10" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="checkbox">
+              <input id="cfgShowAnswers" type="checkbox" />
+              Mostrar respuestas y explicaciones al estudiante al finalizar
+            </label>
+          </div>
+          <button id="btnSaveSettings" class="btn btn-primary">Guardar cambios</button>
+        </div>
+
+        <div class="card mt-16">
+          <h3 class="card-title">Cambiar contraseña</h3>
+          <div class="input-row">
+            <div class="field">
+              <label>Contraseña actual</label>
+              <input id="passCurrent" class="input" type="password" />
+            </div>
+            <div class="field">
+              <label>Nueva contraseña</label>
+              <input id="passNew" class="input" type="password" />
+            </div>
+          </div>
+          <button id="btnChangePass" class="btn btn-primary">Actualizar contraseña</button>
+        </div>
+
+        <div class="card mt-16">
+          <h3 class="card-title">Contenido de ejemplo</h3>
+          <p class="text-sm text-muted">Restaura las 6 pruebas de ejemplo (una por grado) si las borraste por accidente.</p>
+          <button id="btnSeed" class="btn btn-outline">Restaurar contenido de ejemplo</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ Modales ============ -->
+
+  <!-- Estudiante (agregar/editar) -->
+  <div id="studentModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 id="studentModalTitle">Agregar estudiante</h2>
+      <div id="studentModalAlert"></div>
+      <div class="input-row">
+        <div class="field">
+          <label>Nombres</label>
+          <input id="stNombre" class="input" />
+        </div>
+        <div class="field">
+          <label>Apellidos</label>
+          <input id="stApellido" class="input" />
+        </div>
+        <div class="field">
+          <label>Grado</label>
+          <select id="stGrado" class="input">
+            <option value="6">6°</option><option value="7">7°</option><option value="8">8°</option>
+            <option value="9">9°</option><option value="10">10°</option><option value="11">11°</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnStudentCancel" class="btn btn-outline">Cancelar</button>
+        <button id="btnStudentSave" class="btn btn-primary">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Importar estudiantes -->
+  <div id="importModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Cargar varios estudiantes</h2>
+      <div id="importAlert"></div>
+      <p class="text-sm text-muted">
+        Pega una lista con <strong>una fila por estudiante</strong>, separando cada dato con coma o tabulación.
+        Formato: <code>Nombres, Apellidos, Grado</code>. También puedes copiar directamente desde Excel.
+      </p>
+      <div class="field">
+        <textarea id="importData" class="input" rows="10" placeholder="Valentina, Gómez, 6&#10;Santiago, Rodríguez, 8&#10;Mariana, López, 11"></textarea>
+      </div>
+      <div id="importResult"></div>
+      <div class="modal-actions">
+        <button id="btnImportCancel" class="btn btn-outline">Cerrar</button>
+        <button id="btnImportSave" class="btn btn-primary">Cargar estudiantes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor de prueba -->
+  <div id="examModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <h2 id="examModalTitle">Nueva prueba</h2>
+      <div id="examModalAlert"></div>
+      <div class="input-row">
+        <div class="field" style="flex:2;">
+          <label>Título de la prueba</label>
+          <input id="exTitulo" class="input" placeholder="Ej: Prueba de Lenguaje 8° — Periodo 2" />
+        </div>
+        <div class="field">
+          <label>Grado</label>
+          <select id="exGrado" class="input">
+            <option value="6">6°</option><option value="7">7°</option><option value="8">8°</option>
+            <option value="9">9°</option><option value="10">10°</option><option value="11">11°</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Período</label>
+          <select id="exPeriodo" class="input"></select>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="field">
+          <label>Tiempo por pregunta (segundos)</label>
+          <input id="exTime" class="input" type="number" min="10" max="600" value="90" />
+        </div>
+        <div class="field">
+          <label>Intentos permitidos</label>
+          <input id="exAttempts" class="input" type="number" min="1" max="10" value="1" />
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <select id="exEstado" class="input">
+            <option value="borrador">Borrador (no visible)</option>
+            <option value="publicada">Publicada (visible)</option>
+            <option value="cerrada">Cerrada</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="checkbox">
+          <input id="exShowAnswers" type="checkbox" checked />
+          Mostrar respuestas y explicaciones al estudiante al finalizar
+        </label>
+      </div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;" />
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">Preguntas</h3>
+        <button id="btnAddQuestion" class="btn btn-outline btn-sm">+ Agregar pregunta</button>
+      </div>
+      <div id="questionsEditor" class="mt-16"></div>
+      <div class="modal-actions">
+        <button id="btnExamCancel" class="btn btn-outline">Cancelar</button>
+        <button id="btnExamSave" class="btn btn-primary">Guardar prueba</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Código del estudiante -->
+  <div id="codeModal" class="modal-backdrop hidden">
+    <div class="modal text-center" style="max-width:440px;">
+      <h2>Estudiante creado ✓</h2>
+      <p class="text-muted">Entrega este código al estudiante para que ingrese:</p>
+      <div class="code-box" id="newStudentCode"></div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="btnCodeClose" class="btn btn-primary">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

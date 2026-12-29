@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prueba de Lenguaje — Tipo ICFES</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="landing">
+    <div class="logo">Prueba de Lenguaje</div>
+    <div class="tagline">Evaluaciones tipo ICFES de Lectura Crítica · grados 6° a 11°</div>
+    <div class="school" id="schoolName">Institución Educativa</div>
+    <div class="roles">
+      <a class="role-card" href="/admin.html">
+        <span class="emoji">👩‍🏫</span>
+        <span class="name">Soy docente</span>
+        <span class="desc">Gestiono estudiantes, pruebas y resultados</span>
+      </a>
+      <a class="role-card" href="/student.html">
+        <span class="emoji">🎓</span>
+        <span class="name">Soy estudiante</span>
+        <span class="desc">Ingreso con mi código y presento la prueba</span>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    fetch('/api/status')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.schoolName) {
+          document.getElementById('schoolName').textContent = d.schoolName;
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

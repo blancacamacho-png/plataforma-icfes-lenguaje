@@ -1,0 +1,10 @@
+# Configuración de despliegue para Render (https://render.com)
+# Render la usa automáticamente cuando conectas este repositorio.
+services:
+  - type: web
+    name: plataforma-icfes-lenguaje
+    runtime: node
+    plan: free
+    startCommand: node server.js
+    healthCheckPath: /api/status
+    autoDeploy: true

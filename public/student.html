@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estudiante — Prueba de Lenguaje</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span> Prueba de Lenguaje</div>
+    <div class="spacer"></div>
+    <a class="btn btn-ghost" href="/">Inicio</a>
+  </div>
+
+  <!-- 1) Ingreso por código -->
+  <section id="view-code" class="exam-shell" style="max-width:460px; margin-top:40px;">
+    <div class="card text-center">
+      <h1 style="margin:0 0 6px; font-size:24px;">🎓 Ingresa a tu prueba</h1>
+      <p class="text-muted" style="margin:0 0 20px;">Escribe el código que te entregó tu docente.</p>
+      <div id="loginAlert"></div>
+      <div class="field">
+        <input id="codigo" class="input" maxlength="8" placeholder="Ej: K7M2QX" autocomplete="off"
+          style="text-align:center; font-size:24px; letter-spacing:.2em; text-transform:uppercase;" />
+      </div>
+      <button id="btnEntrar" class="btn btn-primary btn-lg btn-block">Entrar</button>
+    </div>
+  </section>
+
+  <!-- 2) Lista de pruebas disponibles -->
+  <section id="view-exams" class="exam-shell hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h1 id="studentName" style="margin:0; font-size:22px;">Hola</h1>
+          <p id="studentMeta" class="text-muted" style="margin:4px 0 0;"></p>
+        </div>
+        <button id="btnSalir" class="btn btn-outline btn-sm">Salir</button>
+      </div>
+    </div>
+    <div id="examsList" class="mt-16"></div>
+  </section>
+
+  <!-- 3) Presentación de la prueba -->
+  <section id="view-exam" class="exam-shell hidden">
+    <div class="row" style="justify-content:space-between; margin-bottom:16px;">
+      <div>
+        <div class="question-progress" id="examTitle"></div>
+        <div class="text-sm text-muted" id="examProgress"></div>
+      </div>
+      <div class="timer" id="timer">00:00</div>
+    </div>
+    <div class="card">
+      <div class="passage" id="passage"></div>
+      <div id="enunciado" class="font-bold" style="font-size:16px; margin-bottom:16px;"></div>
+      <div id="opciones"></div>
+      <div class="row" style="justify-content:flex-end; margin-top:16px;">
+        <button id="btnSiguiente" class="btn btn-primary">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4) Resultado -->
+  <section id="view-result" class="exam-shell hidden">
+    <div class="card text-center" id="resultCard"></div>
+    <div id="resultDetail" class="mt-16"></div>
+  </section>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/student.js"></script>
+</body>
+</html>

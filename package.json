@@ -1,0 +1,16 @@
+{
+  "name": "plataforma-icfes-lenguaje",
+  "version": "1.0.0",
+  "description": "Plataforma tipo ICFES para Lenguaje (Lectura Crítica) — grados 6° a 11°. Gestión de estudiantes, pruebas con tiempo por pregunta y resultados en tiempo real.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node lib/seed.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

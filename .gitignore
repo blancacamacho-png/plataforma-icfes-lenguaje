@@ -1,0 +1,15 @@
+# Datos de la aplicación (contiene estudiantes, códigos, contraseña y resultados).
+# NUNCA subir este archivo a GitHub.
+data/
+
+# Dependencias y logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Capturas de prueba (no forman parte de la aplicación)
+preview/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
